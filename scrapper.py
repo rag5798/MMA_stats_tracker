@@ -50,11 +50,11 @@ class page_scrapper:
                         fight_urls = n.get_attribute("data-link")
                     except Exception as e:
                         with open("log.txt", "a") as file:
-                            file.write(str(e) + ": " + n.get_attribute("outerHTML"))
+                            file.write(str(e) + ": " + str(n.get_attribute("outerHTML")))
                             continue
                     if fight_urls is None:
                         with open("log.txt", "a") as file:
-                            file.write(n.get_attribute("outerHTML") + "\n")
+                            file.write(str(n.get_attribute("outerHTML")) + "\n")
                         continue
                     if fight_urls not in check_set_fights:
                         with open("fight_urls.txt", "a") as file:

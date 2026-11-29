@@ -1,0 +1,3 @@
+# Install with: pip install -r requirements.txt
+# Selenium 4.6+ downloads the Firefox driver (geckodriver) automatically.
+selenium>=4.6
