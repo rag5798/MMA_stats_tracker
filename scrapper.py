@@ -8,8 +8,9 @@ import os
 
 
 class page_scrapper:
-    ufc_stats="http://ufcstats.com/statistics/events/completed?page=all"
-
+    ufc_events="http://ufcstats.com/statistics/events/completed?page=all"
+    ufc_fighters="http://ufcstats.com/statistics/fighters?char=a&page=all"
+    
     def __init__(self):
         self.browser = webdriver.Firefox()
         self.browser.implicitly_wait(2)
@@ -61,13 +62,17 @@ class page_scrapper:
                         check_set_fights.add(fight_urls)
                 with open("events_done.txt", "a") as file:
                     file.write(link + "\n")
+            
+            #Get fighter links
+            self.browser.get(f"{self.ufc_fighters}")
+            fight_links = self.browser.find_elements(by=By.CSS_SELECTOR, value="tbody > tr.b-fight-details__table-row")   
         finally:
             self.browser.quit()
 
     def fetch_raw(self, url):
         time.sleep(random.uniform(1, 4))
         self.browser.get(url)
-
+        
         self.browser.quit()
 
 
