@@ -18,17 +18,21 @@ USE `UFC` ;
 -- -----------------------------------------------------
 -- Table `UFC`.`event`
 -- One row per event (event-details page).
+-- ufc_id is the 16-character ID at the end of the site's URL,
+-- e.g. .../event-details/b71667c778b6d9e5 -> 'b71667c778b6d9e5'.
+-- The full URL is built in Python when needed, so a site URL change
+-- never touches the data.
 -- -----------------------------------------------------
 DROP TABLE IF EXISTS `UFC`.`event` ;
 
 CREATE TABLE IF NOT EXISTS `UFC`.`event` (
   `event_id` INT NOT NULL AUTO_INCREMENT,
-  `link` VARCHAR(100) NOT NULL,
+  `ufc_id` CHAR(16) NOT NULL,
   `name` VARCHAR(150) NOT NULL,
   `event_date` DATE NOT NULL,
   `location` VARCHAR(150) NULL,
   PRIMARY KEY (`event_id`),
-  UNIQUE INDEX `link_UNIQUE` (`link` ASC) VISIBLE)
+  UNIQUE INDEX `ufc_id_UNIQUE` (`ufc_id` ASC) VISIBLE)
 ENGINE = InnoDB;
 
 
@@ -41,7 +45,7 @@ DROP TABLE IF EXISTS `UFC`.`fight` ;
 
 CREATE TABLE IF NOT EXISTS `UFC`.`fight` (
   `fight_id` INT NOT NULL AUTO_INCREMENT,
-  `link` VARCHAR(100) NOT NULL,
+  `ufc_id` CHAR(16) NOT NULL,                   -- ID from .../fight-details/<id>
   `event_id` INT NOT NULL,
   `weight_class` VARCHAR(50) NULL,              -- e.g. "Lightweight", "Women's Strawweight"
   `title_fight` TINYINT(1) NOT NULL DEFAULT 0,  -- 1 if it was for a title
@@ -53,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `UFC`.`fight` (
   `referee` VARCHAR(100) NULL,
   PRIMARY KEY (`fight_id`),
   INDEX `fk_fight_event_idx` (`event_id` ASC) VISIBLE,
-  UNIQUE INDEX `link_UNIQUE` (`link` ASC) VISIBLE,
+  UNIQUE INDEX `ufc_id_UNIQUE` (`ufc_id` ASC) VISIBLE,
   CONSTRAINT `fk_fight_event`
     FOREIGN KEY (`event_id`)
     REFERENCES `UFC`.`event` (`event_id`)
@@ -72,7 +76,7 @@ DROP TABLE IF EXISTS `UFC`.`fighter` ;
 
 CREATE TABLE IF NOT EXISTS `UFC`.`fighter` (
   `fighter_id` INT NOT NULL AUTO_INCREMENT,
-  `link` VARCHAR(100) NOT NULL,
+  `ufc_id` CHAR(16) NOT NULL,                   -- ID from .../fighter-details/<id>
   `name` VARCHAR(100) NOT NULL,
   `nickname` VARCHAR(100) NULL,
   `height_inches` TINYINT UNSIGNED NULL,        -- 5' 11" -> 71
@@ -81,7 +85,7 @@ CREATE TABLE IF NOT EXISTS `UFC`.`fighter` (
   `stance` VARCHAR(20) NULL,                    -- Orthodox, Southpaw, Switch, ...
   `date_of_birth` DATE NULL,
   PRIMARY KEY (`fighter_id`),
-  UNIQUE INDEX `link_UNIQUE` (`link` ASC) VISIBLE)
+  UNIQUE INDEX `ufc_id_UNIQUE` (`ufc_id` ASC) VISIBLE)
 ENGINE = InnoDB;
 
 
@@ -149,19 +153,21 @@ ENGINE = InnoDB;
 -- Saved HTML for every scraped page, so parsing never needs the site again.
 -- Separate from the other tables because a page is saved BEFORE it's parsed,
 -- when its event/fight/fighter row doesn't exist yet.
--- Match a page to its parsed row with `link`.
+-- Match a page to its parsed row with (page_type, ufc_id),
+-- e.g. page_type 'fight' + ufc_id -> fight.ufc_id.
+-- Unique on the pair: an ID only identifies a page together with its type.
 -- -----------------------------------------------------
 DROP TABLE IF EXISTS `UFC`.`raw_page` ;
 
 CREATE TABLE IF NOT EXISTS `UFC`.`raw_page` (
   `page_id` INT NOT NULL AUTO_INCREMENT,
-  `link` VARCHAR(100) NOT NULL,
   `page_type` ENUM('event', 'fight', 'fighter') NOT NULL,
+  `ufc_id` CHAR(16) NOT NULL,
   `html` MEDIUMTEXT NOT NULL,                   -- up to 16 MB per page
   `fetched_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`page_id`),
-  UNIQUE INDEX `link_UNIQUE` (`link` ASC) VISIBLE,
-  INDEX `page_type_idx` (`page_type` ASC) VISIBLE)
+  -- page_type comes first, so this index also covers WHERE page_type = ...
+  UNIQUE INDEX `type_id_UNIQUE` (`page_type` ASC, `ufc_id` ASC) VISIBLE)
 ENGINE = InnoDB;
 
 
